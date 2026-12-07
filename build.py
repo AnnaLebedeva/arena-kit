@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a blind arena from CSV, TSV, or XLSX."""
+"""Generate a blind arena from a request and two answers in CSV, TSV, or XLSX."""
 import argparse
 import csv
 from hashlib import sha256
@@ -27,7 +27,10 @@ def source_rows(path, tab, delimiter):
                 raise ValueError(f"Лист «{tab}» не найден")
             sheet = book[tab] if tab else book.active
             for row_number, row in enumerate(sheet.values, 1):
-                yield row_number, next_values(row)
+                cells = ["" if value is None else str(value) for value in row]
+                while len(cells) > 3 and cells[-1] == "":
+                    cells.pop()
+                yield row_number, cells
         finally:
             book.close()
         return
@@ -46,32 +49,26 @@ def source_rows(path, tab, delimiter):
                     delimiter = csv.Sniffer().sniff(head, delimiters=",;").delimiter
                 except csv.Error:
                     delimiter = ","
-        for row_number, row in enumerate(csv.reader(stream, delimiter=delimiter, strict=True), 1):
-            yield row_number, next_values(row)
+        yield from enumerate(csv.reader(stream, delimiter=delimiter, strict=True), 1)
 
 
-def next_values(row):
-    cells = ["" if value is None else str(value) for value in row]
-    while cells and cells[-1] == "":
-        cells.pop()
-    return cells
-
-
-def read_pairs(path, prompt, has_header, sheet, delimiter):
-    width = 3 if prompt else 2
+def read_pairs(path, has_header, sheet, delimiter):
     pairs, labels = [], ["Вариант 1", "Вариант 2"]
     needs_header = has_header
     for number, cells in source_rows(path, sheet, delimiter):
-        if not cells:
+        if not any(cells):
             continue
-        if len(cells) > width:
-            raise ValueError(f"Строка {number}: ожидалось {width} колонок, найдено {len(cells)}")
-        cells += [""] * (width - len(cells))
+        if len(cells) != 3:
+            raise ValueError(
+                f"Строка {number}: нужны три колонки «Запрос», «Ответ 1», «Ответ 2», найдено {len(cells)}"
+            )
         if needs_header:
             labels = [value or fallback for value, fallback in zip(cells[-2:], labels)]
             needs_header = False
         elif cells[-2] or cells[-1]:
-            pairs.append([number, cells[0] if prompt else "", *cells[-2:]])
+            if not cells[0].strip():
+                raise ValueError(f"Строка {number}: заполните запрос для этой пары ответов")
+            pairs.append([number, *cells])
     if not pairs:
         raise ValueError("В таблице нет пар с текстом хотя бы в одной колонке")
     return pairs, labels
@@ -106,7 +103,7 @@ def build(args):
         raise ValueError("--spreadsheet-id предназначен для сборки Google Apps Script")
     if args.google and args.spreadsheet_id and not re.fullmatch(r"[\w-]+", args.spreadsheet_id):
         raise ValueError("Укажите ID Google Таблицы, а не ссылку")
-    pairs, labels = read_pairs(args.source, args.prompt, not args.no_header, args.sheet, args.delimiter)
+    pairs, labels = read_pairs(args.source, not args.no_header, args.sheet, args.delimiter)
     if args.google and any(len(text.encode("utf-16-le")) > 100000 for row in pairs for text in row[1:]):
         raise ValueError("Google Sheets ограничивает длину одной ячейки 50 000 символов")
     key = sha256(encode([args.title, pairs, labels]).encode()).hexdigest()[:20]
@@ -157,7 +154,7 @@ def main():
     command.add_argument("source", type=Path)
     command.add_argument("--output", "-o", type=Path, default=Path("arena-output"))
     command.add_argument("--title", default="Арена сравнения")
-    command.add_argument("--prompt", action="store_true", help="первая колонка содержит запрос")
+    command.add_argument("--prompt", action="store_true", help=argparse.SUPPRESS)
     command.add_argument("--no-header", action="store_true")
     command.add_argument("--sheet", help="имя листа XLSX, по умолчанию активный")
     command.add_argument("--delimiter", choices=[",", ";", "tab"])

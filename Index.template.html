@@ -18,7 +18,7 @@ main{padding-block:34px 60px} h1,h2,p{margin:0} h1{font-size:clamp(1.8rem,4vw,2.
 <body>
 <header class="top"><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">A/B</span>__ARENA_TITLE__</div><div class="top-right"><span class="mode" id="mode"></span><button class="action" id="export" hidden>Скачать CSV</button></div></div></header>
 <main>
-<div class="intro"><div><h1>Арена ответов</h1><p>Сравните варианты и выберите предпочтительный.</p></div><div class="progress-info" id="progress-label"></div></div>
+<div class="intro"><div><h1>Арена ответов</h1><p>Выберите ответ, который лучше соответствует запросу.</p></div><div class="progress-info" id="progress-label"></div></div>
 <progress id="progress" value="0" aria-label="Прогресс голосования"></progress>
 <p class="notice" id="loading" role="status">Загружаются пары…</p>
 <div id="arena" hidden>
@@ -107,7 +107,6 @@ function show(scroll = false) {
   const [id, question, original, focused] = pairs[position];
   const swapped = swapFor(id);
   $("question").textContent = question;
-  $("question").parentElement.hidden = !question;
   drawText($("answer-a"), swapped ? focused : original);
   drawText($("answer-b"), swapped ? original : focused);
   const saved = answers[id];
