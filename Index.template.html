@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>__ARENA_TITLE__</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,sans-serif;color:#1e2535;background:#f5f6fb;--border:#dce0ea;--blue:#244bd8;--muted:#565f73}
+*{box-sizing:border-box}body{margin:0}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #7393ff;outline-offset:3px}
+.top{background:#fff;border-bottom:1px solid var(--border)}.top-inner,main{max-width:1232px;margin:auto;padding-inline:28px}.top-inner{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:-.025em}.mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#244bd8;color:white;font-size:16px;font-weight:850}.top-right{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:.87rem}
+main{padding-block:34px 60px} h1,h2,p{margin:0} h1{font-size:clamp(1.8rem,4vw,2.65rem);letter-spacing:-.055em;line-height:1.1}.intro{display:flex;justify-content:space-between;gap:22px;align-items:end;margin-bottom:17px}.intro p{color:var(--muted);margin-top:8px}.progress-info{white-space:nowrap;font-size:.88rem;color:var(--muted)}progress{display:block;width:100%;height:7px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:#e3e7f3}progress::-webkit-progress-bar{background:#e3e7f3}progress::-webkit-progress-value{background:#365bf1}progress::-moz-progress-bar{background:#365bf1}
+.question{margin:22px 0 16px;padding:18px 21px;border:1px solid var(--border);border-radius:15px;background:white;min-width:0}.question h2,.feedback h2{font-size:.86rem;letter-spacing:.015em;color:var(--muted);margin-bottom:7px}.question p{font-size:1.15rem;font-weight:620;white-space:pre-wrap;overflow-wrap:anywhere}.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{min-width:0;border:1px solid var(--border);border-radius:16px;background:white;display:flex;flex-direction:column;overflow:hidden}.card.selected{border-color:#6381ff;box-shadow:inset 0 0 0 1px #6381ff}.card h2{font-size:.96rem;display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid #edf0f5}.badge{background:#eef1fc;color:#314fb7;border-radius:7px;padding:3px 8px;font-weight:800}.answer{margin:0;padding:19px 20px 24px;font-size:.96rem;line-height:1.58;white-space:pre-wrap;overflow-wrap:anywhere}.link{color:#244bd8;text-decoration:underline;text-underline-offset:2px}.empty{color:var(--muted);font-style:italic}.vote{align-self:stretch;margin:auto 20px 18px;min-height:44px;border:1px solid #abbaff;border-radius:9px;background:#f5f7ff;color:#1f41b8;font-weight:730}.vote:hover,.vote[aria-pressed=true]{background:var(--blue);color:white}
+.feedback{margin-top:17px;border:1px solid var(--border);background:white;border-radius:15px;padding:17px 20px}.feedback h2{font-size:1rem;color:#1e2535}.feedback textarea{display:block;resize:vertical;width:100%;border:1px solid #cbd2e2;border-radius:9px;padding:11px 12px;margin:10px 0;min-height:86px;color:inherit;background:#fff}.feedback-actions,.nav{display:flex;align-items:center;gap:12px}.status{font-size:.86rem;color:var(--muted)}.status.error{color:#a4243b}.nav{margin-top:20px;justify-content:space-between;flex-wrap:wrap}.nav>div,.jump{display:flex;align-items:center;gap:8px}.action{min-height:37px;padding:7px 12px;border:1px solid #cbd2e2;border-radius:8px;background:#fff;color:#23304f;text-decoration:none;font-weight:650;font-size:.86rem}.action:hover{background:#edf1ff}.jump input{width:5.1em;min-height:36px;border:1px solid #cbd2e2;border-radius:8px;padding:4px 7px}.notice{margin-top:22px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:720px){.top-inner,main{padding-inline:16px}.top-inner{min-height:62px}.top-right{gap:8px}.top-right .mode{display:none}.intro{display:block}.progress-info{margin-top:12px}.answers{grid-template-columns:1fr}.question{margin-top:16px}.feedback-actions{flex-wrap:wrap}.nav{gap:12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-inner"><div class="brand"><span class="mark" aria-hidden="true">A/B</span>__ARENA_TITLE__</div><div class="top-right"><span class="mode" id="mode"></span><button class="action" id="export" hidden>Скачать CSV</button></div></div></header>
+<main>
+<div class="intro"><div><h1>Арена ответов</h1><p>Сравните варианты и выберите предпочтительный.</p></div><div class="progress-info" id="progress-label"></div></div>
+<progress id="progress" value="0" aria-label="Прогресс голосования"></progress>
+<p class="notice" id="loading" role="status">Загружаются пары…</p>
+<div id="arena" hidden>
+<section class="question" aria-labelledby="question-title"><h2 id="question-title">Запрос</h2><p id="question"></p></section>
+<div class="answers">
+<article class="card" id="card-a"><h2>Вариант <span class="badge">A</span></h2><div class="answer" id="answer-a"></div><button class="vote" data-side="A" aria-pressed="false">Выбрать A</button></article>
+<article class="card" id="card-b"><h2>Вариант <span class="badge">B</span></h2><div class="answer" id="answer-b"></div><button class="vote" data-side="B" aria-pressed="false">Выбрать B</button></article>
+</div>
+<section class="feedback" aria-labelledby="comment-title">
+<h2 id="comment-title"><label for="comment">Комментарий к ответам</label></h2>
+<textarea id="comment" maxlength="4000" rows="3" placeholder="Что сработало, чего не хватило или как лучше ответить?"></textarea>
+<div class="feedback-actions"><button class="action" id="save-comment">Сохранить комментарий</button><span class="status" id="status" role="status" aria-live="polite"></span></div>
+</section>
+<nav class="nav" aria-label="Навигация по парам">
+<div><button class="action" id="prev">← Назад</button><button class="action" id="next">Дальше →</button><button class="action" id="unanswered">Следующая без голоса</button></div>
+<form class="jump" id="jump"><label for="number">Пара</label><input id="number" type="number" min="1" required><button class="action">Перейти</button></form>
+</nav>
+</div>
+</main>
+<script id="pair-data" type="application/json">__ARENA_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const dataset = JSON.parse(document.getElementById("pair-data").textContent);
+let storeKey = "arena-kit:" + dataset.id;
+const voteButtons = [...document.querySelectorAll(".vote")];
+const remote = typeof google !== "undefined" && Boolean(google.script?.run);
+let voter = "", answers = {}, position = 0, pairs = [], busy = false;
+let access = "", persistentLocal = true, drafts = {}, reviewerLabel = "";
+
+function readLocal() {
+  let hasPosition = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) || "{}");
+    voter = saved.voter || "";
+    answers = saved.answers || {};
+    drafts = saved.drafts || {};
+    hasPosition = Number.isInteger(saved.position);
+    position = hasPosition ? saved.position : 0;
+  } catch { persistentLocal = false; }
+  if (!/^[a-f0-9]{32}$/.test(voter)) {
+    voter = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return hasPosition;
+}
+function persist() {
+  const browserState = remote ? {drafts, position} : {voter, answers, drafts, position};
+  try { localStorage.setItem(storeKey, JSON.stringify(browserState)); }
+  catch { persistentLocal = false; }
+}
+function swapFor(pair) {
+  let hash = 2166136261;
+  for (const letter of voter + ":" + pair) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  return ((hash ^ (hash >>> 13)) & 1) === 1;
+}
+function edition(id, side) {
+  if (!side) return "";
+  return (side === "A") === swapFor(id) ? 2 : 1;
+}
+function drawText(target, value) {
+  target.replaceChildren();
+  target.classList.toggle("empty", value === "");
+  if (value === "") {
+    target.textContent = "Пустой вариант";
+    return;
+  }
+  const links = /<a\s+href="(https?:\/\/[^"\s]+)"(?:\s+target="_blank")?>([^<>]+)<\/a>|\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/gi;
+  let last = 0;
+  for (const match of value.matchAll(links)) {
+    target.append(document.createTextNode(value.slice(last, match.index)));
+    const span = document.createElement("span");
+    span.className = "link";
+    span.textContent = match[2] || match[3];
+    span.title = match[1] || match[4];
+    target.append(span);
+    last = match.index + match[0].length;
+  }
+  target.append(document.createTextNode(value.slice(last)));
+}
+function announce(message, error = false) {
+  $("status").textContent = message;
+  $("status").classList.toggle("error", error);
+}
+function show(scroll = false) {
+  const [id, question, original, focused] = pairs[position];
+  const swapped = swapFor(id);
+  $("question").textContent = question;
+  $("question").parentElement.hidden = !question;
+  drawText($("answer-a"), swapped ? focused : original);
+  drawText($("answer-b"), swapped ? original : focused);
+  const saved = answers[id];
+  $("comment").value = drafts[id] ?? saved?.comment ?? "";
+  $("number").value = position + 1;
+  $("number").max = pairs.length;
+  const total = pairs.filter(([key]) => Boolean(answers[key]?.side)).length;
+  $("progress").max = pairs.length;
+  $("progress").value = total;
+  $("progress-label").textContent = "Пара " + (position + 1) + " из " + pairs.length + " · Голосов " + total;
+  $("prev").disabled = position === 0;
+  $("next").disabled = position === pairs.length - 1;
+  $("unanswered").disabled = total === pairs.length;
+  for (const button of voteButtons) {
+    const active = saved?.side === button.dataset.side;
+    button.setAttribute("aria-pressed", String(active));
+    button.textContent = (active ? "Выбран " : "Выбрать ") + button.dataset.side;
+    $("card-" + button.dataset.side.toLowerCase()).classList.toggle("selected", active);
+  }
+  announce(drafts[id] !== undefined ? "Комментарий в черновике." : saved ? "Сохранено." : "");
+  if (scroll) window.scrollTo({top:0, behavior:"instant"});
+}
+function go(next) {
+  if (busy || next < 0 || next >= pairs.length) return;
+  position = next;
+  persist();
+  show(true);
+}
+function updateRemote(record) {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveVote(access, record);
+  });
+}
+function loadRemote() {
+  return new Promise((resolve, reject) => {
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getProgress(access);
+  });
+}
+async function save(side, onlyComment = false) {
+  if (busy) return;
+  const [id] = pairs[position];
+  const comment = $("comment").value.trim();
+  if (onlyComment && !comment && !answers[id]?.comment) {
+    announce("Введите комментарий.", true);
+    return;
+  }
+  const vote = {voter, pair:id, side, comment, time:new Date().toISOString()};
+  busy = true;
+  for (const control of [...voteButtons, $("save-comment"), $("comment")]) control.disabled = true;
+  announce("Сохраняется…");
+  try {
+    if (remote) {
+      const change = {pair:id, side:onlyComment ? "" : side};
+      if (onlyComment || comment !== (answers[id]?.comment || "").trim()) change.comment = comment;
+      answers[id] = await updateRemote(change);
+    } else {
+      answers[id] = vote;
+    }
+    delete drafts[id];
+    persist();
+    show();
+    if (!persistentLocal && !remote) announce("Браузер не сохраняет данные. Скачайте CSV до закрытия страницы.", true);
+    else announce(remote ? "Сохранено в общей таблице." : "Сохранено в этом браузере.");
+  } catch {
+    announce("Запись в таблицу не подтверждена. Нажмите ещё раз для повтора.", true);
+  } finally {
+    busy = false;
+    for (const control of [...voteButtons, $("save-comment"), $("comment")]) control.disabled = false;
+  }
+}
+function csvCell(value) {
+  const text = String(value ?? "");
+  const safe = /^\s*[=+\-@]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+function exportVotes() {
+  const records = pairs.flatMap(([id, question, first, second]) => {
+    const vote = answers[id];
+    if (!vote) return [];
+    const swapped = swapFor(id);
+    return [[vote.time, vote.voter, id, question, swapped ? second : first,
+      swapped ? first : second, vote.side, edition(id, vote.side), vote.comment]];
+  });
+  const lines = [["Время UTC","ID рецензента","Строка источника","Запрос","Ответ A",
+    "Ответ B","Выбор A/B","Номер исходного варианта","Комментарий"], ...records];
+  const csv = "\uFEFF" + lines.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "arena-votes.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function start() {
+  if (dataset.hosted && !remote) {
+    $("loading").textContent = "Откройте персональную ссылку опубликованной арены Google Apps Script.";
+    return;
+  }
+  let hasPosition;
+  if (remote) {
+    const location = await new Promise(resolve => google.script.url.getLocation(resolve));
+    access = location?.parameter?.key ?? "";
+    const state = await loadRemote();
+    storeKey += ":" + state.reviewer.id;
+    hasPosition = readLocal();
+    voter = state.reviewer.id;
+    reviewerLabel = state.reviewer.label;
+    answers = Object.fromEntries(state.votes.map(vote => [vote.pair, vote]));
+  } else {
+    hasPosition = readLocal();
+  }
+  pairs = dataset.pairs;
+  if (!hasPosition && remote && Object.keys(answers).length) {
+    const pending = pairs.findIndex(([id]) => !answers[id]?.side);
+    position = pending < 0 ? 0 : pending;
+  }
+  position = Math.min(Math.max(0, position), pairs.length - 1);
+  persist();
+  $("mode").textContent = remote ? reviewerLabel : "Голоса сохраняются в этом браузере";
+  $("export").hidden = remote;
+  for (const button of voteButtons) button.addEventListener("click", () => save(button.dataset.side));
+  $("save-comment").addEventListener("click", () => save(answers[pairs[position][0]]?.side || "", true));
+  $("comment").addEventListener("input", () => {
+    drafts[pairs[position][0]] = $("comment").value;
+    persist();
+    announce("Комментарий в черновике.");
+  });
+  $("next").addEventListener("click", () => go(position + 1));
+  $("prev").addEventListener("click", () => go(position - 1));
+  $("unanswered").addEventListener("click", () => {
+    for (let step = 1; step <= pairs.length; step++) {
+      const index = (position + step) % pairs.length;
+      if (!answers[pairs[index][0]]?.side) { go(index); break; }
+    }
+  });
+  $("jump").addEventListener("submit", event => {
+    event.preventDefault();
+    const chosen = Number($("number").value) - 1;
+    if (Number.isInteger(chosen)) go(chosen);
+  });
+  $("export").addEventListener("click", exportVotes);
+  $("loading").hidden = true;
+  $("arena").hidden = false;
+  show();
+}
+start().catch(() => {
+  $("loading").textContent = remote
+    ? "Не удалось загрузить арену. Обновите страницу или проверьте персональную ссылку."
+    : "Не удалось открыть пары. Попробуйте открыть файл в актуальной версии Chrome, Edge, Safari или Firefox.";
+});
+</script>
+</body>
+</html>
